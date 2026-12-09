@@ -1,0 +1,19 @@
+# Python environment and caches
+.venv/
+venv/
+__pycache__/
+.pytest_cache/
+
+# Visual Studio local settings
+.vs/
+*.user
+
+# Secrets and local cricket data
+.env
+.streamlit/secrets.toml
+data/raw/
+data/sample/
+*.db
+*.sqlite
+*.sqlite3
+
