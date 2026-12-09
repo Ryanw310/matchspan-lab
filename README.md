@@ -19,3 +19,14 @@ Start the app
 .venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
 
 Open the Local URL shown in the terminal. Choose PM Nevill to check that the app displays 3 batting runs. Press Ctrl+C in the terminal to stop the app.
+
+## Run the tests
+
+After completing the first-time setup above, open Command Prompt in the project folder and run:
+
+```cmd
+.venv\Scripts\python.exe -m pip install pytest
+.venv\Scripts\python.exe -m pytest -q
+```
+
+The current suite should report `3 passed`. The tests use fictional match data, so you can run them without downloading the Cricsheet archive or starting Streamlit.
