@@ -1,32 +1,68 @@
 # CricketIQ
+
 A Python-first cricket analytics app in development for the Big Bash League. CricketIQ starts with historical player stats, with plans for match predictions and SuperCoach squad planning.
 
-Run locally (Windows)
+## Run locally (Windows)
 
-Open Command Prompt in the CricketIQ project folder, where app.py is located.
+Open Command Prompt in the CricketIQ project folder, where `app.py` is located. Install Python and have a running MySQL server available. This setup was tested with Python 3.14.
 
-First-time setup
+### 1. Install Python dependencies
 
+```cmd
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
-Add the sample match
+### 2. Set up MySQL
 
-Download the Big Bash League JSON ZIP from Cricsheet. Extract 524920.json into data\sample\ so the app can load it. Create the folder if needed. Match data is provided by Cricsheet under the Open Data Commons Attribution License.
+Run the entire [database/schema.sql](database/schema.sql) script in MySQL Workbench using an account that can create databases and tables. It creates the `cricketiq` database and its `matches`, `innings`, and `deliveries` tables.
 
-Start the app
+Create a local `.env` file beside `app.py`. Replace the username and password with credentials for your MySQL account. It needs `SELECT` and `INSERT` access to `cricketiq`.
 
+```dotenv
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_NAME=cricketiq
+DB_USER=your_mysql_username
+DB_PASSWORD="your_mysql_password"
+```
+
+### 3. Import the sample match
+
+Download the **Big Bash League JSON ZIP** from [Cricsheet](https://cricsheet.org/downloads/). Create `data\sample\` beside `app.py` and extract `524920.json` there. Match data is provided by Cricsheet under the [Open Data Commons Attribution License](https://cricsheet.org/licensing/).
+
+```cmd
+.venv\Scripts\python.exe -m cricketiq.import_matches data\sample\524920.json
+```
+
+The first import loads 244 deliveries. Repeating the command reports that match `524920` is already imported.
+
+### 4. Start the app
+
+```cmd
 .venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
+```
 
-Open the Local URL shown in the terminal. Choose PM Nevill to check that the app displays 3 batting runs. Press Ctrl+C in the terminal to stop the app.
+Open the local URL printed in Command Prompt. Search for `nevill` and choose **PM Nevill**. The profile should display **3 batting runs**. Press Ctrl+C to stop the app.
 
 ## Run the tests
 
-After completing the first-time setup above, open Command Prompt in the project folder and run:
+After installing the Python dependencies, run:
 
 ```cmd
-.venv\Scripts\python.exe -m pip install pytest
 .venv\Scripts\python.exe -m pytest -q
 ```
 
-The current suite should report `3 passed`. The tests use fictional match data, so you can run them without downloading the Cricsheet archive or starting Streamlit.
+Expect **5 passed, 1 skipped**. The parser and Streamlit page tests use fictional data and do not need a running MySQL server, a Cricsheet download, or a separately running Streamlit app.
+
+### Run the MySQL integration test
+
+Run the entire [database/cricketiq_test.sql](database/cricketiq_test.sql) script in MySQL Workbench. It creates a separate `cricketiq_test` database with the same tables. The MySQL account in `.env` also needs `SELECT` and `INSERT` access to this test database. Keep `DB_NAME=cricketiq`; the test selects `cricketiq_test` explicitly and rolls back its fictional match.
+
+```cmd
+set "CRICKETIQ_TEST_MYSQL=1"
+.venv\Scripts\python.exe -m pytest -q
+set "CRICKETIQ_TEST_MYSQL="
+```
+
+With MySQL enabled, expect **6 passed**.
