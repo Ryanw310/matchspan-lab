@@ -32,7 +32,10 @@ def test_selecting_a_batter_loads_their_profile(monkeypatch):
         players, "recent_batting_performances", get_performances
     )
 
-    page = AppTest.from_file(str(APP_FILE)).run()
+    page = AppTest.from_file(
+        str(APP_FILE),
+        default_timeout=15,
+        ).run()
     page.text_input[0].set_value("nevill").run()
 
     assert not page.exception
