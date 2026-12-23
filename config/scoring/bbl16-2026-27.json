@@ -1,0 +1,28 @@
+{
+  "season": "2026-27",
+  "version": "0.2-primary-reviewed",
+  "source_url": "https://www.supercoach.com.au/terms-conditions#BBLClassic",
+  "reviewed_on": "2026-12-12",
+  "status": "primary_reviewed",
+  "batting": {
+    "run_points": 1,
+    "fifty_points": 10,
+    "hundred_points": 20,
+    "minimum_strike_rate_runs": 20,
+    "strike_rate_bands": [[160, 25], [150, 20], [140, 15], [130, 10], [120, 5]]
+  },
+  "bowling": {
+    "wicket_points": 20,
+    "three_wicket_points": 10,
+    "maiden_points": 15,
+    "dot_points": 1,
+    "extra_points": -1,
+    "minimum_economy_overs": 3,
+    "economy_bands": [[4, 25], [5, 20], [6, 15], [7, 10], [8, 5]]
+  },
+  "fielding": {
+    "catch_points": 10,
+    "run_out_points": 20,
+    "stumping_points": 15
+  }
+}
