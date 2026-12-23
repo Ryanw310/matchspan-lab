@@ -77,27 +77,34 @@ def strike_rate(stats, rules):
 
 
 def economy(stats, rules):
-
-    minimum = rules["minimum_economy_overs"] * stats.balls_per_over
-    rate = Fraction(stats.runs_conceded * stats.balls_per_over, stats.legal_balls)
-    points = next((p for threshold, p in rules["economy_bands"] if rate <= threshold), 0)
-
     if stats.legal_balls == 0:
         return Component("BWL-06", 0, 0, "No legal balls bowled.")
-    
+
     if stats.legal_balls is None or stats.balls_per_over is None or stats.balls_per_over <= 0:
-        return Component("BWL-06", None, None, "Legal balls of over length unavailable.")
-    
+        return Component("BWL-06", None, None, "Legal balls or over length unavailable.")
+
+    minimum = rules["minimum_economy_overs"] * stats.balls_per_over
+
     if stats.legal_balls < minimum:
-        return Component("BWL=06", stats.legal_balls, 0, "Minimum overs not reached.")
-    
+        return Component("BWL-06", stats.legal_balls, 0, "Minimum overs not reached.")
+
     if stats.runs_conceded is None:
         return Component("BWL-06", stats.legal_balls, None, "Bowler runs conceded unavailable.")
 
-    if any(t < rate and rate - t <= Fraction(1,100) for t, _ in rules["economy_bands"]):
+    rate = Fraction(
+        stats.runs_conceded * stats.balls_per_over,
+        stats.legal_balls
+    )
+
+    if any(t < rate and rate - t <= Fraction(1, 100) for t, _ in rules["economy_bands"]):
         return Component("BWL-06", stats.legal_balls, None, "Economy rounding boundary unresolved.")
 
-    return Component("BLW-06", stats.legal_balls, points, f"Economy: {float(rate):.2f}.")
+    points = next(
+        (p for threshold, p in rules["economy_bands"] if rate <= threshold),
+        0
+    )
+
+    return Component("BWL-06", stats.legal_balls, points, f"Economy: {float(rate):.2f}.")
 
 
 def calculate_score(stats: MatchStats, rules: dict) -> Score:
