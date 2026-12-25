@@ -3,10 +3,16 @@ from mysql.connector import Error
 
 from cricketiq.db import connect_db
 from cricketiq.fantasy_scores import score_batter
+from cricketiq.player_comparison import render_comparison
 from cricketiq.players import recent_batting_performances, search_batters
 
 
 st.set_page_config(page_title="CricketIQ")
+ 
+page = st.sidebar.radio("Page", ["Player profile", "Fantasy comparison"])
+if page == "Fantasy comparison":
+    render_comparison()
+    st.stop()
 st.title("CricketIQ")
 st.caption("Historical BBL batting performances")
 

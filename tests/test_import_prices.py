@@ -86,3 +86,91 @@ def test_snapshot_import_is_idempotent_and_invalid_rows_preserve_previous_snapsh
                 assert {position for (position,) in cursor.fetchall()} == {"BAT", "WKP"}
         finally:
             connection.rollback()
+
+
+@pytest.mark.skipif(
+    os.environ.get("CRICKETIQ_TEST_MYSQL") != "1",
+    reason="Enable the separate MySQL integration database.",
+)
+def test_failed_import_rolls_back_after_database_writes(tmp_path, monkeypatch):
+    import sys
+    from contextlib import contextmanager, nullcontext
+    from unittest.mock import Mock
+
+    from mysql.connector import OperationalError
+
+    import cricketiq.import_prices as importer
+
+    suffix = uuid4().hex[:10]
+    player_id = f"rollback-{suffix}"
+    season = "2099-00"
+    source = "Fictional rollback test"
+    csv_path = tmp_path / "prices.csv"
+    csv_path.write_bytes(csv_data(f"{player_id},13000000,BAT|WKP"))
+    attempted_snapshots = []
+
+    with connect_db(database="cricketiq_test") as connection:
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    "INSERT INTO players (player_id, display_name) VALUES (%s, %s)",
+                    (player_id, "Fictional player"),
+                )
+
+            previous_id, created = importer.import_prices(
+                connection,
+                csv_data(f"{player_id},12500000,BAT"),
+                season,
+                source,
+                "9998-12-20T09:00:00+11:00",
+            )
+            assert created
+
+            with connection.cursor() as cursor:
+                cursor.execute("SAVEPOINT before_price_import")
+
+            @contextmanager
+            def failing_cursor():
+                with connection.cursor() as cursor:
+                    execute_many = cursor.executemany
+
+                    def fail_after_positions(statement, rows):
+                        execute_many(statement, rows)
+                        if "INSERT INTO position_eligibility" in statement:
+                            attempted_snapshots.append(rows[0][0])
+                            raise OperationalError("Simulated failure after writing positions")
+
+                    monkeypatch.setattr(cursor, "executemany", fail_after_positions)
+                    yield cursor
+
+            def rollback_import():
+                with connection.cursor() as cursor:
+                    cursor.execute("ROLLBACK TO SAVEPOINT before_price_import")
+
+            rollback = Mock(side_effect=rollback_import)
+            commit = Mock()
+            cli_connection = Mock(cursor=failing_cursor, rollback=rollback, commit=commit)
+            monkeypatch.setattr(importer, "connect_db", lambda: nullcontext(cli_connection))
+            monkeypatch.setattr(sys, "argv", [
+                "import_prices", "import", str(csv_path),
+                "--season", season,
+                "--source", source,
+                "--effective-at", "9998-12-21T09:00:00+11:00",
+            ])
+
+            assert importer.main() == 1
+            rollback.assert_called_once_with()
+            commit.assert_not_called()
+            assert len(attempted_snapshots) == 1
+            assert importer.latest_snapshot(connection, season)["snapshot_id"] == previous_id
+
+            failed_id = attempted_snapshots[0]
+            with connection.cursor() as cursor:
+                for table in ("price_snapshots", "fantasy_prices", "position_eligibility"):
+                    cursor.execute(
+                        f"SELECT COUNT(*) FROM {table} WHERE snapshot_id = %s",
+                        (failed_id,),
+                    )
+                    assert cursor.fetchone()[0] == 0
+        finally:
+            connection.rollback()
