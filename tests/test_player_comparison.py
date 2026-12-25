@@ -167,3 +167,20 @@ def make_match(cursor, source_id, player_id):
     )
     cursor.execute("UPDATE matches SET current_source_revision = 2 WHERE match_id = %s", (match,))
     return match
+
+
+@pytest.mark.parametrize("price_cents", [None, 0])
+def test_value_is_unavailable_when_price_is_missing_or_zero(price_cents):
+    from cricketiq.player_comparison import format_metric
+
+    rows = [
+        player("a", "Example Player", "BAT", price_cents, Decimal(25), 2),
+    ]
+
+    result = filter_and_sort(rows, "", "All", "Value (high to low)")
+
+    assert len(result) == 1
+    assert result[0]["average_points"] == Decimal(25)
+    assert result[0]["match_count"] == 2
+    assert result[0]["value"] is None
+    assert format_metric(result[0]["value"]) == "Unavailable"
